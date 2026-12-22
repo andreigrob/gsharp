@@ -140,6 +140,8 @@ shared class GSharpFormatter {
             let completed = List[Doc]()
             let segment = List[Doc]()
             let operandSeparators = List[int32]()
+            // The operand after the last operator, when it owns blocks: `x ?? if c { … } else { … }`.
+            var blockOperand BlockOperand? = nil
             var previous LayoutToken? = nil
             var separatorAlreadyEmitted = false
             // The clause groups of a `for init; cond; post` header, wrapped in one group at its end.
@@ -165,8 +167,18 @@ shared class GSharpFormatter {
                     let separator = Separator(previous, current)
                     if IsOperandSeparator(previous) {
                         operandSeparators.Add(segment.Count)
+                        blockOperand = FindBlockOperand(separator, index, end)
                     }
                     segment.Add(separator)
+                    if blockOperand is {} operand && index < operand.FirstBrace {
+                        // The header is laid out on its own, so its operators indent from the operand.
+                        segment.Add(
+                            BuildRange(index, operand.FirstBrace, suppressLeadingBreak: true, groupSegments: true)
+                        )
+                        previous = tokens[operand.FirstBrace - 1]
+                        index = operand.FirstBrace
+                        continue
+                    }
                 }
                 separatorAlreadyEmitted = false
                 // One group per list element, with the comma's own break OUTSIDE
@@ -205,8 +217,15 @@ shared class GSharpFormatter {
                             CloseClauses(completed, clauses, clauseSeparators)
                             output = completed
                             let inner = BuildRange(index + 1, close, suppressLeadingBreak: true, groupSegments: true)
-                            completed.Add(Doc.Nest(4, Doc.Concat(Doc.HardLine, inner)))
-                            completed.Add(Doc.HardLine)
+                            let block = Doc.Concat(Doc.Nest(4, Doc.Concat(Doc.HardLine, inner)), Doc.HardLine)
+                            if blockOperand is {} operand && index == operand.FirstBrace {
+                                let rest = BuildRange(close, operand.End, suppressLeadingBreak: true, groupSegments)
+                                completed.Add(Doc.NestIfBroken(operand.Break, 4, Doc.Concat(block, rest)))
+                                previous = tokens[operand.End - 1]
+                                index = operand.End
+                                continue
+                            }
+                            completed.Add(block)
                             segment.Add(Doc.Text(tokens[close].Text))
                         }
                     } else {
@@ -489,6 +508,33 @@ shared class GSharpFormatter {
             return token.Token.Kind == SyntaxKind.OpenBraceToken && IsStructuralBrace(token.Parent)
         }
 
+        // FindBlockOperand returns the operand that starts at index when it owns blocks: a conditional, a
+        // switch or a function literal. lineBreak is the break before it. O(k) in the operand's tokens.
+        private func FindBlockOperand(lineBreak Doc, index int32, end int32) BlockOperand? {
+            let parent = tokens[index].Parent
+            if !(parent is IfExpressionSyntax or SwitchExpressionSyntax or FunctionLiteralExpressionSyntax) ||
+                parent!!.Span.Start != tokens[index].Token.Position {
+                return nil
+            }
+            var firstBrace = -1
+            var next = index
+            while next < end && tokens[next].Token.Position < parent!!.Span.End {
+                if firstBrace < 0 && OpensStructuralBrace(tokens[next]) {
+                    firstBrace = next
+                }
+                next = if matchingDelimiters.TryGetValue(next, out var close) {
+                    close + 1
+                } else {
+                    next + 1
+                }
+            }
+            return if firstBrace < 0 {
+                nil
+            } else {
+                BlockOperand(lineBreak, firstBrace, next)
+            }
+        }
+
         private func InlineSeparator(previous LayoutToken, current LayoutToken) Doc {
             let left = previous.Token.Kind
             let right = current.Token.Kind
@@ -637,6 +683,10 @@ shared class GSharpFormatter {
         private data struct MemberChainInfo(Links int32, ExceedsLineWidth bool, CallContinues bool) : IEquatable[
             MemberChainInfo
         ] { }
+
+        // BlockOperand is an operand that owns blocks: the break before it, the index of its first block's
+        // brace, and the index after its last token.
+        private data struct BlockOperand(Break Doc, FirstBrace int32, End int32)
 
         private class LayoutToken {
             init(token SyntaxToken, parent SyntaxNode?, newlinesBefore int32, isLineComment bool, text string) {
