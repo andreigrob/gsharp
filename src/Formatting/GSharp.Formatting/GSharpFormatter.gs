@@ -244,10 +244,19 @@ shared class GSharpFormatter {
                         } else {
                             Doc.SoftLine
                         }
-                        let afterOpen = if MustKeepFirstCollectionElementOnBraceLine(current) {
-                            Doc.Empty
+                        // The break after the opening delimiter. The content nests only when it is used: a list that
+                        // stays on its line can still hold a multi-line string, and the lines after it (#6731).
+                        let openBreak = Doc.OwnLine(
+                            if padded {
+                                " "
+                            } else {
+                                ""
+                            }
+                        )
+                        let content = if MustKeepFirstCollectionElementOnBraceLine(current) {
+                            Doc.Nest(4, inner)
                         } else {
-                            edge
+                            Doc.Concat(Doc.Nest(4, openBreak), Doc.NestIfBroken(openBreak, 4, inner))
                         }
                         let delimited = if close == index + 1 {
                             Doc.Concat(
@@ -263,7 +272,7 @@ shared class GSharpFormatter {
                             Doc.Group(
                                 Doc.Concat(
                                     Doc.Text(current.Text),
-                                    Doc.Nest(4, Doc.Concat(afterOpen, inner)),
+                                    content,
                                     edge,
                                     Doc.Text(tokens[close].Text)
                                 )

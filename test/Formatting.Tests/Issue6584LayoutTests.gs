@@ -328,6 +328,15 @@ func Literal() []int32 -> []int32{1, 2}
         )
     }
 
+    // Issue #6731: the list stays on the line of its `(`, so the lines after the string do not nest under a break.
+    @Fact
+    func Format_IndentsTheLinesAfterAMultiLineStringInAnUnbrokenListFromTheStatement() {
+        AssertFormats(
+            "class InterfaceAdaptationLanguageTests {\n    @Fact\n    func ReferenceAssemblyExposesOnlyTheRequestedInterfaceContract() {\n        using let fixture = NativeSliceLanguageTests.Fixture()\n        let reference = Path.Combine(fixture.Directory, \"AdapterApi.ref.dll\")\n        let implementation = fixture.Compile(`package AdapterApi\npublic interface Reader { func Read() int32; }\npublic class Source(Value int32) { public func Read() int32 -> Value }\npublic func Make() Reader { return adapt[Reader](Source(42)) }`, \"AdapterApi\", executable: false, \"/refout:\" +\n                reference)\n    }\n}\n",
+            "class InterfaceAdaptationLanguageTests {\n    @Fact\n    func ReferenceAssemblyExposesOnlyTheRequestedInterfaceContract() {\n        using let fixture = NativeSliceLanguageTests.Fixture()\n        let reference = Path.Combine(fixture.Directory, \"AdapterApi.ref.dll\")\n        let implementation = fixture.Compile(`package AdapterApi\npublic interface Reader { func Read() int32; }\npublic class Source(Value int32) { public func Read() int32 -> Value }\npublic func Make() Reader { return adapt[Reader](Source(42)) }`, \"AdapterApi\", executable: false, \"/refout:\" +\n            reference)\n    }\n}\n"
+        )
+    }
+
     private func AssertFormats(input string, expected string) {
         let result = GSharpFormatter.Format(SourceText.From(input))
         Assert.Empty(result.Diagnostics)
