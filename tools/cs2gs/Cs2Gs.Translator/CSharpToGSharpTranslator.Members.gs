@@ -1439,10 +1439,10 @@ partial class CSharpToGSharpTranslator {
             }
             if body != nil && ownedExtensionSelf != nil {
                 let statements = List[GStatement](body.Statements.Count + 1){LocalDeclarationStatement(
-                        BindingKind.Var,
-                        this.EmittedName(ownedExtensionSelf, ownedExtensionSelf.Name),
-                        initializer: ThisExpression()
-                    )
+                    BindingKind.Var,
+                    this.EmittedName(ownedExtensionSelf, ownedExtensionSelf.Name),
+                    initializer: ThisExpression()
+                )
                 }
                 statements.AddRange(body.Statements)
                 body = BlockStatement(statements)

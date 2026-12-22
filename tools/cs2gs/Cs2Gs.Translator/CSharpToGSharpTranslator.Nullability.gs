@@ -3415,8 +3415,8 @@ partial class CSharpToGSharpTranslator {
                     .DeclaringSyntaxReferences
                     .FirstOrDefault()
                     ?.GetSyntax() is VariableDeclaratorSyntax{
-                    Parent: VariableDeclarationSyntax{Type: {IsVar: true}}
-                } declaration {
+                        Parent: VariableDeclarationSyntax{Type: {IsVar: true}}
+                    } declaration {
                 let owner = this.context.SourceCompilation(local)
                 if owner == nil ||
                     !TranslationContext

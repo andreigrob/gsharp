@@ -590,41 +590,41 @@ class HolderOWNER_GENERIC {
     }
 }
 `.Replace(
-                "OWNER_GENERIC",
-                if generic {
-                    "[T]"
-                } else {
-                    ""
-                }
-            ).Replace(
-                "METHOD_GENERIC",
-                if generic {
-                    "[U]"
-                } else {
-                    ""
-                }
-            ).Replace(
-                "CALL_GENERIC",
-                if generic {
-                    "[bool]"
-                } else {
-                    ""
-                }
-            ).Replace(
-                "TARGET",
-                if generic {
-                    "Holder[int32]"
-                } else {
-                    "Holder"
-                }
-            ).Replace(
-                "CALLER",
-                if asyncCaller {
-                    "async "
-                } else {
-                    ""
-                }
-            )
+            "OWNER_GENERIC",
+            if generic {
+                "[T]"
+            } else {
+                ""
+            }
+        ).Replace(
+            "METHOD_GENERIC",
+            if generic {
+                "[U]"
+            } else {
+                ""
+            }
+        ).Replace(
+            "CALL_GENERIC",
+            if generic {
+                "[bool]"
+            } else {
+                ""
+            }
+        ).Replace(
+            "TARGET",
+            if generic {
+                "Holder[int32]"
+            } else {
+                "Holder"
+            }
+        ).Replace(
+            "CALLER",
+            if asyncCaller {
+                "async "
+            } else {
+                ""
+            }
+        )
         let (compilation, model, tree) = CreateQualifierModel(source)
         let owner = compilation.GlobalScope.Structs.Single((s StructSymbol) -> s.Name == "Holder")
         let run = owner.Methods.Single((f FunctionSymbol) -> f.Name == "Run")
@@ -902,43 +902,43 @@ class Box {
     SHARED_CLOSE
 }
 `.Replace(
-                "DECLARATION",
-                if mode == 0 {
-                    "prop Address System.Uri? { get; }"
-                } else if mode == 1 {
-                    "var Address System.Uri = System.Uri(\"https://example.test/path\")"
-                } else {
-                    "prop Address System.Uri -> System.Uri(\"https://example.test/path\")"
-                }
-            ).Replace(
-                "SHARED_OPEN",
-                if mode > 0 {
-                    "shared {"
-                } else {
-                    ""
-                }
-            ).Replace(
-                "SHARED_CLOSE",
-                if mode > 0 {
-                    "}"
-                } else {
-                    ""
-                }
-            ).Replace(
-                "GUARD_OPEN",
-                if mode == 0 {
-                    "if Address != nil {"
-                } else {
-                    ""
-                }
-            ).Replace(
-                "GUARD_CLOSE",
-                if mode == 0 {
-                    "}"
-                } else {
-                    ""
-                }
-            )
+            "DECLARATION",
+            if mode == 0 {
+                "prop Address System.Uri? { get; }"
+            } else if mode == 1 {
+                "var Address System.Uri = System.Uri(\"https://example.test/path\")"
+            } else {
+                "prop Address System.Uri -> System.Uri(\"https://example.test/path\")"
+            }
+        ).Replace(
+            "SHARED_OPEN",
+            if mode > 0 {
+                "shared {"
+            } else {
+                ""
+            }
+        ).Replace(
+            "SHARED_CLOSE",
+            if mode > 0 {
+                "}"
+            } else {
+                ""
+            }
+        ).Replace(
+            "GUARD_OPEN",
+            if mode == 0 {
+                "if Address != nil {"
+            } else {
+                ""
+            }
+        ).Replace(
+            "GUARD_CLOSE",
+            if mode == 0 {
+                "}"
+            } else {
+                ""
+            }
+        )
         let (_, model, tree) = CreateQualifierModel(source)
         let root = QualifierInitializer(tree, "first")
         let call = Assert.IsType[BoundImportedInstanceCallExpression](model.GetBoundNode(root))
@@ -988,34 +988,34 @@ class Box {
     }
 }
 `.Replace(
-                "NULLABLE",
-                if narrowed {
-                    "?"
-                } else {
-                    ""
-                }
-            ).Replace(
-                "FIELD_KIND",
-                if narrowed {
-                    "let"
-                } else {
-                    "var"
-                }
-            ).Replace(
-                "GUARD_OPEN",
-                if narrowed {
-                    "if Address != nil {"
-                } else {
-                    ""
-                }
-            ).Replace(
-                "GUARD_CLOSE",
-                if narrowed {
-                    "}"
-                } else {
-                    ""
-                }
-            )
+            "NULLABLE",
+            if narrowed {
+                "?"
+            } else {
+                ""
+            }
+        ).Replace(
+            "FIELD_KIND",
+            if narrowed {
+                "let"
+            } else {
+                "var"
+            }
+        ).Replace(
+            "GUARD_OPEN",
+            if narrowed {
+                "if Address != nil {"
+            } else {
+                ""
+            }
+        ).Replace(
+            "GUARD_CLOSE",
+            if narrowed {
+                "}"
+            } else {
+                ""
+            }
+        )
         let (_, model, tree) = CreateQualifierModel(source)
         let root = QualifierInitializer(tree, "first")
         let call = Assert.IsType[BoundImportedInstanceCallExpression](model.GetBoundNode(root))

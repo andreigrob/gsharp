@@ -269,14 +269,7 @@ shared class GSharpFormatter {
                                 Doc.Text(tokens[close].Text)
                             )
                         } else {
-                            Doc.Group(
-                                Doc.Concat(
-                                    Doc.Text(current.Text),
-                                    content,
-                                    edge,
-                                    Doc.Text(tokens[close].Text)
-                                )
-                            )
+                            Doc.Group(Doc.Concat(Doc.Text(current.Text), content, edge, Doc.Text(tokens[close].Text)))
                         }
                         // Keep the member-call prefix in its own group. A block
                         // argument can then break the argument list without also

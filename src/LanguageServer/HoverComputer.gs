@@ -387,14 +387,14 @@ async sequence[T]
             sb.Append(`
 
 *(+ `).Append(
-                    others
-                ).Append(
-                    if others == 1 {
-                        " overload)*"
-                    } else {
-                        " overloads)*"
-                    }
-                )
+                others
+            ).Append(
+                if others == 1 {
+                    " overload)*"
+                } else {
+                    " overloads)*"
+                }
+            )
         }
         for section in model.Documentation {
             sb.Append(`

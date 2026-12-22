@@ -1184,9 +1184,9 @@ partial class CSharpToGSharpTranslator {
             let sourceParameters = invoke?.Parameters ?? method.Parameters
             let parameters = List[Parameter](sourceParameters.Length)
             let arguments = List[GExpression](sourceParameters.Length + 1){PassStaticExtensionHelperReceiver(
-                    receiver,
-                    method
-                )!!
+                receiver,
+                method
+            )!!
             }
             let wrapperParameterNames = HashSet[string](StringComparer.Ordinal)
             ReserveMethodGroupReceiverName(receiver, wrapperParameterNames)
@@ -6826,28 +6826,28 @@ partial class CSharpToGSharpTranslator {
             }
             destinationType = this.context.GetRawCSharpConvertedType(value, RawRoslynTypeReason.OverloadResolution) ??
                 switch sink {
-                case field is IFieldSymbol: TranslationContext.GetRawCSharpFieldType(
-                    field,
-                    RawRoslynTypeReason.OverloadResolution
-                )
-                case destinationLocal is ILocalSymbol: TranslationContext.GetRawCSharpLocalType(
-                    destinationLocal,
-                    RawRoslynTypeReason.OverloadResolution
-                )
-                case parameter is IParameterSymbol: TranslationContext.GetRawCSharpParameterType(
-                    parameter,
-                    RawRoslynTypeReason.OverloadResolution
-                )
-                case property is IPropertySymbol: TranslationContext.GetRawCSharpPropertyType(
-                    property,
-                    RawRoslynTypeReason.OverloadResolution
-                )
-                case method is IMethodSymbol: TranslationContext.GetRawCSharpReturnType(
-                    method,
-                    RawRoslynTypeReason.OverloadResolution
-                )
-                default: default(ITypeSymbol?)
-            }
+                    case field is IFieldSymbol: TranslationContext.GetRawCSharpFieldType(
+                        field,
+                        RawRoslynTypeReason.OverloadResolution
+                    )
+                    case destinationLocal is ILocalSymbol: TranslationContext.GetRawCSharpLocalType(
+                        destinationLocal,
+                        RawRoslynTypeReason.OverloadResolution
+                    )
+                    case parameter is IParameterSymbol: TranslationContext.GetRawCSharpParameterType(
+                        parameter,
+                        RawRoslynTypeReason.OverloadResolution
+                    )
+                    case property is IPropertySymbol: TranslationContext.GetRawCSharpPropertyType(
+                        property,
+                        RawRoslynTypeReason.OverloadResolution
+                    )
+                    case method is IMethodSymbol: TranslationContext.GetRawCSharpReturnType(
+                        method,
+                        RawRoslynTypeReason.OverloadResolution
+                    )
+                    default: default(ITypeSymbol?)
+                }
             destinationType = this.GetEmittedArrayDestinationType(value, sink, destinationType, projectedType)
             return this.ProjectionTypeFitsResultDestination(projectedType, destinationType)
         }
@@ -7562,8 +7562,8 @@ partial class CSharpToGSharpTranslator {
                     .CSharp
                     .Syntax
                     .AssignmentExpressionSyntax when assignment.IsKind(
-                    Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleAssignmentExpression
-                ): this.BindsTo(assignment.Left, local)
+                        Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleAssignmentExpression
+                    ): this.BindsTo(assignment.Left, local)
                 default: false
             }
         }
@@ -9284,9 +9284,9 @@ partial class CSharpToGSharpTranslator {
                         .context
                         .SemanticModel
                         .GetAwaitExpressionInfo(outerAwait) is {
-                        GetAwaiterMethod: {} getAwaiter,
-                        GetResultMethod: {} getResult
-                    } &&
+                            GetAwaiterMethod: {} getAwaiter,
+                            GetResultMethod: {} getResult
+                        } &&
                     this.GetProjectedMember(projectedAwaitable, getAwaiter) is IMethodSymbol projectedGetAwaiter &&
                     TranslationContext.GetRawCSharpReturnType(
                         projectedGetAwaiter,
@@ -13459,9 +13459,9 @@ partial class CSharpToGSharpTranslator {
                             this
                                 .state
                                 .HoistedHandlerReceivers[receiverSyntax] = (
-                                recvId,
-                                !object.ReferenceEquals(rawTranslatedRecv, translatedRecv)
-                            )
+                                    recvId,
+                                    !object.ReferenceEquals(rawTranslatedRecv, translatedRecv)
+                                )
                             addedReceivers.Add(receiverSyntax)
                             captures.ReceiverExpr = recvId
                             captures.ReceiverType = recvType
@@ -13683,9 +13683,9 @@ partial class CSharpToGSharpTranslator {
                                     this
                                         .state
                                         .HoistedHandlerReceivers[extRecvExpr] = (
-                                        extId,
-                                        !nullableThisExtension && translatedExtRecv is NonNullAssertionExpression
-                                    )
+                                            extId,
+                                            !nullableThisExtension && translatedExtRecv is NonNullAssertionExpression
+                                        )
                                     addedReceivers.Add(extRecvExpr)
                                     captures.Arguments[0] = CallSiteCapturedArgument(
                                         extId,
@@ -15577,8 +15577,8 @@ partial class CSharpToGSharpTranslator {
                     .CSharp
                     .Syntax
                     .ExpressionSyntax: cast[IEnumerable[Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax]](
-                    []Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax{expression}
-                )
+                        []Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax{expression}
+                    )
                 case block is BlockSyntax: block
                     .DescendantNodes(
                         (node Microsoft.CodeAnalysis.SyntaxNode) -> !(node is AnonymousFunctionExpressionSyntax) &&

@@ -10386,11 +10386,11 @@ internal shared class ObliviousNullabilityAnalyzer {
             declarator
                 .Initializer
                 ?.Value is not(
-                BaseObjectCreationExpressionSyntax or
-                    ArrayCreationExpressionSyntax or
-                    ImplicitArrayCreationExpressionSyntax or
-                    AnonymousObjectCreationExpressionSyntax
-            ) ||
+                    BaseObjectCreationExpressionSyntax or
+                        ArrayCreationExpressionSyntax or
+                        ImplicitArrayCreationExpressionSyntax or
+                        AnonymousObjectCreationExpressionSyntax
+                ) ||
             (
                 GetResultConversion(declarator.Initializer!!.Value, model) is IConversionOperation and
                     {OperatorMethod: not nil}
@@ -12997,9 +12997,9 @@ internal shared class ObliviousNullabilityAnalyzer {
             model
                 .GetSymbolInfo(nullableValue)
                 .Symbol is IPropertySymbol{
-                Name: "Value",
-                ContainingType: {OriginalDefinition: {SpecialType: SpecialType.System_Nullable_T}}
-            } {
+                    Name: "Value",
+                    ContainingType: {OriginalDefinition: {SpecialType: SpecialType.System_Nullable_T}}
+                } {
             let receiver = if unwrapSuppressions {
                 Unwrap(nullableValue.Expression, unwrapSuppressions: true)
             } else {

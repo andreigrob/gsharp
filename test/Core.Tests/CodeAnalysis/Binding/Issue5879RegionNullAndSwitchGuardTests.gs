@@ -379,44 +379,44 @@ func Read(value object?PARAMETER) int32 {
 }
 Read(nilARGUMENT)
 `.Replace(
-                "READ",
-                if rejected {
-                    "let length = text.Length"
-                } else {
-                    ""
-                }
-            ).Replace(
-                "BODY",
-                body
-            ).Replace(
-                "PARAMETER",
-                if rejected {
-                    ", replacement C"
-                } else {
-                    ""
-                }
-            ).Replace(
-                "ARGUMENT",
-                if rejected {
-                    ", C()"
-                } else {
-                    ""
-                }
-            ).Replace(
-                "COUNT",
-                if rejected {
-                    "2"
-                } else {
-                    "1"
-                }
-            ).Replace(
-                "RETURN",
-                if rejected {
-                    "if i == 1 { return length }"
-                } else {
-                    "return text.Length"
-                }
-            )
+            "READ",
+            if rejected {
+                "let length = text.Length"
+            } else {
+                ""
+            }
+        ).Replace(
+            "BODY",
+            body
+        ).Replace(
+            "PARAMETER",
+            if rejected {
+                ", replacement C"
+            } else {
+                ""
+            }
+        ).Replace(
+            "ARGUMENT",
+            if rejected {
+                ", C()"
+            } else {
+                ""
+            }
+        ).Replace(
+            "COUNT",
+            if rejected {
+                "2"
+            } else {
+                "1"
+            }
+        ).Replace(
+            "RETURN",
+            if rejected {
+                "if i == 1 { return length }"
+            } else {
+                "return text.Length"
+            }
+        )
 
         private func Switch(arms string, inFinally bool, externalNoop bool = false) string {
             let useExternal = externalNoop || !inFinally
@@ -441,30 +441,30 @@ Read(nilARGUMENT)
 }
 Run(1ARGUMENT)
 `.Replace(
-                    "REGION",
-                    region
-                ).Replace(
-                    "TAIL",
-                    if arms.Contains("text.Length") {
-                        "return 2"
-                    } else {
-                        "return text.Length"
-                    }
-                ).Replace(
-                    "NOOP",
-                    if useExternal {
-                        ", noop () -> void"
-                    } else {
-                        ""
-                    }
-                ).Replace(
-                    "ARGUMENT",
-                    if useExternal {
-                        ", func() { }"
-                    } else {
-                        ""
-                    }
-                )
+                "REGION",
+                region
+            ).Replace(
+                "TAIL",
+                if arms.Contains("text.Length") {
+                    "return 2"
+                } else {
+                    "return text.Length"
+                }
+            ).Replace(
+                "NOOP",
+                if useExternal {
+                    ", noop () -> void"
+                } else {
+                    ""
+                }
+            ).Replace(
+                "ARGUMENT",
+                if useExternal {
+                    ", func() { }"
+                } else {
+                    ""
+                }
+            )
         }
     }
 }

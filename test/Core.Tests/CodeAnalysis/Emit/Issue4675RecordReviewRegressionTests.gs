@@ -196,30 +196,30 @@ func Main() { let outer = Outer{} }`))
 open class MiddlePARAM : BasePARENT
 open data class BasePARAM : IEquatable[BasePARAM] { public var BaseValue int32 }
 Child(7)`.Replace(
-                    "TYPE",
-                    if generic {
-                        "[int32]"
-                    } else {
-                        string.Empty
-                    },
-                    StringComparison.Ordinal
-                ).Replace(
-                    "PARAM",
-                    if generic {
-                        "[T]"
-                    } else {
-                        string.Empty
-                    },
-                    StringComparison.Ordinal
-                ).Replace(
-                    "PARENT",
-                    if generic {
-                        "[T]"
-                    } else {
-                        string.Empty
-                    },
-                    StringComparison.Ordinal
-                ))
+            "TYPE",
+            if generic {
+                "[int32]"
+            } else {
+                string.Empty
+            },
+            StringComparison.Ordinal
+        ).Replace(
+            "PARAM",
+            if generic {
+                "[T]"
+            } else {
+                string.Empty
+            },
+            StringComparison.Ordinal
+        ).Replace(
+            "PARENT",
+            if generic {
+                "[T]"
+            } else {
+                string.Empty
+            },
+            StringComparison.Ordinal
+        ))
         Assert.Empty(result.Diagnostics)
         Assert.Null(result.UnhandledException)
         Assert.NotNull(result.Value)
@@ -455,38 +455,38 @@ import System.Linq.Expressions
 open class BasePARAM { public var Value FIELD }
 data class Child(Value int32) : BaseTYPE
 CONSTRUCTION`.Replace(
-                "PARAM",
-                if generic {
-                    "[T]"
-                } else {
-                    string.Empty
-                },
-                StringComparison.Ordinal
-            ).Replace(
-                "FIELD",
-                if generic {
-                    "T"
-                } else {
-                    "string"
-                },
-                StringComparison.Ordinal
-            ).Replace(
-                "TYPE",
-                if generic {
-                    "[string]"
-                } else {
-                    string.Empty
-                },
-                StringComparison.Ordinal
-            ).Replace(
-                "CONSTRUCTION",
-                if tree {
-                    "let expression Expression[Func[Child]] = () -> Child{Value: \"hello\"}\nexpression.Compile()()"
-                } else {
-                    "Child{Value: \"hello\"}"
-                },
-                StringComparison.Ordinal
-            )
+            "PARAM",
+            if generic {
+                "[T]"
+            } else {
+                string.Empty
+            },
+            StringComparison.Ordinal
+        ).Replace(
+            "FIELD",
+            if generic {
+                "T"
+            } else {
+                "string"
+            },
+            StringComparison.Ordinal
+        ).Replace(
+            "TYPE",
+            if generic {
+                "[string]"
+            } else {
+                string.Empty
+            },
+            StringComparison.Ordinal
+        ).Replace(
+            "CONSTRUCTION",
+            if tree {
+                "let expression Expression[Func[Child]] = () -> Child{Value: \"hello\"}\nexpression.Compile()()"
+            } else {
+                "Child{Value: \"hello\"}"
+            },
+            StringComparison.Ordinal
+        )
         let result = EmittedOracle.Evaluate(source)
         Assert.Empty(result.Diagnostics)
         Assert.Null(result.UnhandledException)
@@ -522,38 +522,38 @@ data class Child(Value int32) : BaseTYPE {
     public func Add(value int32) { Items.Add(value) }
 }
 Child{ENTRY, Value: Counter.Next()}`.Replace(
-                "PARAM",
-                if generic {
-                    "[T]"
-                } else {
-                    string.Empty
-                },
-                StringComparison.Ordinal
-            ).Replace(
-                "FIELD",
-                if generic {
-                    "T"
-                } else {
-                    "int32"
-                },
-                StringComparison.Ordinal
-            ).Replace(
-                "TYPE",
-                if generic {
-                    "[int32]"
-                } else {
-                    string.Empty
-                },
-                StringComparison.Ordinal
-            ).Replace(
-                "ENTRY",
-                if content {
-                    "Items: List[int32](), Counter.Next()"
-                } else {
-                    "Items: {Counter.Next()}"
-                },
-                StringComparison.Ordinal
-            )
+            "PARAM",
+            if generic {
+                "[T]"
+            } else {
+                string.Empty
+            },
+            StringComparison.Ordinal
+        ).Replace(
+            "FIELD",
+            if generic {
+                "T"
+            } else {
+                "int32"
+            },
+            StringComparison.Ordinal
+        ).Replace(
+            "TYPE",
+            if generic {
+                "[int32]"
+            } else {
+                string.Empty
+            },
+            StringComparison.Ordinal
+        ).Replace(
+            "ENTRY",
+            if content {
+                "Items: List[int32](), Counter.Next()"
+            } else {
+                "Items: {Counter.Next()}"
+            },
+            StringComparison.Ordinal
+        )
         let result = EmittedOracle.Evaluate(source)
         Assert.Empty(result.Diagnostics)
         Assert.Null(result.UnhandledException)
@@ -601,14 +601,14 @@ data struct Item(Value int32) {
 }
 let item = Item{Value: 7SUFFIX}
 Counter.Count * 100 + item.Marker * 10 + Counter.Values[0]`.Replace(
-                "SUFFIX",
-                if ordered {
-                    ", Items: {1}"
-                } else {
-                    string.Empty
-                },
-                StringComparison.Ordinal
-            ))
+            "SUFFIX",
+            if ordered {
+                ", Items: {1}"
+            } else {
+                string.Empty
+            },
+            StringComparison.Ordinal
+        ))
         Assert.Empty(result.Diagnostics)
         Assert.Null(result.UnhandledException)
         Assert.Equal(111, result.Value)
@@ -621,23 +621,23 @@ Counter.Count * 100 + item.Marker * 10 + Counter.Values[0]`.Replace(
         let result = EmittedOracle.Evaluate(`data class Child(Own int32) : BaseTYPE
 open data class BasePARAM : IEquatable[BasePARAM] { public var BaseValue int32 }
 Child(7)`.Replace(
-                "TYPE",
+            "TYPE",
+            if generic {
+                "[int32]"
+            } else {
+                string.Empty
+            },
+            StringComparison.Ordinal
+        )
+            .Replace(
+                "PARAM",
                 if generic {
-                    "[int32]"
+                    "[T]"
                 } else {
                     string.Empty
                 },
                 StringComparison.Ordinal
-            )
-                .Replace(
-                    "PARAM",
-                    if generic {
-                        "[T]"
-                    } else {
-                        string.Empty
-                    },
-                    StringComparison.Ordinal
-                ))
+            ))
         Assert.Empty(result.Diagnostics)
         Assert.Null(result.UnhandledException)
         Assert.NotNull(result.Value)
@@ -751,10 +751,10 @@ let before = Counter.Count
 let first = compiled()
 let second = compiled()
 before * 1000000 + first.Read() * 1000 + second.Read() + first.A * 10 + second.A`.Replace(
-                "KIND",
-                kind,
-                StringComparison.Ordinal
-            ))
+            "KIND",
+            kind,
+            StringComparison.Ordinal
+        ))
         Assert.Empty(result.Diagnostics)
         Assert.Null(result.UnhandledException)
         // Data structs evaluate A, construct Marker, then evaluate Extra.

@@ -2239,24 +2239,24 @@ partial class CSharpToGSharpTranslator {
                 let statements = List[GStatement](
                     body.Statements.Count + extractions.Count + conversions.Count + 1
                 ){TupleDeconstructionStatement(
-                        BindingKind.Let,
-                        names,
-                        this.RewriteRecordDeconstruction(
-                            IdentifierExpression(pair),
-                            deconstruction.Method,
-                            node,
-                            actualReceiverType: forEachInfo.ElementType,
-                            emittedReceiverType: if forEachInfo.ElementType == nil {
-                                nil
-                            } else {
-                                this.typeMapper.Map(
-                                    projectedElement ?? forEachInfo.ElementType,
-                                    this.context,
-                                    node.Variable.GetLocation()
-                                )
-                            }
-                        )
+                    BindingKind.Let,
+                    names,
+                    this.RewriteRecordDeconstruction(
+                        IdentifierExpression(pair),
+                        deconstruction.Method,
+                        node,
+                        actualReceiverType: forEachInfo.ElementType,
+                        emittedReceiverType: if forEachInfo.ElementType == nil {
+                            nil
+                        } else {
+                            this.typeMapper.Map(
+                                projectedElement ?? forEachInfo.ElementType,
+                                this.context,
+                                node.Variable.GetLocation()
+                            )
+                        }
                     )
+                )
                 }
                 statements.AddRange(extractions)
                 statements.AddRange(conversions)
