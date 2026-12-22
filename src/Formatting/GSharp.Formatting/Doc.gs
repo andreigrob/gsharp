@@ -69,21 +69,32 @@ internal abstract class Doc {
         }
     }
 
-    // Indents Document only when Group was laid out broken, so text after a group can
-    // follow the group's layout (Prettier's indentIfBreak).
+    // Indents Document only when Break was rendered as a newline, so text after a line break can
+    // follow that break (Prettier's indentIfBreak, for one line instead of a group).
     private class NestIfBrokenDoc : Doc {
-        init(group Doc, indentation int32, document Doc) {
-            Group = group
+        init(lineBreak Doc, indentation int32, document Doc) {
+            Break = lineBreak
             Indentation = indentation
             Document = document
         }
 
-        prop Group Doc {
+        prop Break Doc {
             get;
         }
 
         prop Indentation int32 {
             get;
+        }
+
+        prop Document Doc {
+            get;
+        }
+    }
+
+    // Lays Document out from the indentation of the line on which it starts.
+    private class FromLineDoc : Doc {
+        init(document Doc) {
+            Document = document
         }
 
         prop Document Doc {
@@ -164,12 +175,20 @@ internal abstract class Doc {
 
         func Group(document Doc) Doc -> GroupDoc(document)
 
-        // NestIfBroken nests document when group, rendered before it, breaks; flat otherwise.
-        func NestIfBroken(group Doc, indentation int32, document Doc) Doc -> NestIfBrokenDoc(
-            group,
+        // OwnLine returns a line of its own, with the layout of Line or SoftLine: NestIfBroken can tell
+        // whether this one broke. Line and SoftLine are shared by every place that uses them.
+        func OwnLine(flatText string) Doc -> LineDoc(flatText)
+
+        // NestIfBroken nests document when lineBreak, an OwnLine rendered before it, became a newline.
+        func NestIfBroken(lineBreak Doc, indentation int32, document Doc) Doc -> NestIfBrokenDoc(
+            lineBreak,
             indentation,
             document
         )
+
+        // FromLine lays document out from the indentation of the line on which it starts, whatever break
+        // began that line. The nests around it do not apply.
+        func FromLine(document Doc) Doc -> FromLineDoc(document)
 
         func Render(document Doc, width int32) string {
             let builder = StringBuilder()
@@ -177,8 +196,10 @@ internal abstract class Doc {
             pending.Push(RenderItem(0, RenderMode.Break, document))
             var column = 0
             var pendingIndentation = -1
-            // Groups rendered broken, by identity, for NestIfBroken. O(g) space.
-            let brokenGroups = HashSet[Doc](ReferenceEqualityComparer.Instance)
+            // The indentation of the current line, for FromLine.
+            var lineIndentation = 0
+            // Lines rendered as newlines, by identity, for NestIfBroken. O(l) space.
+            let brokenLines = HashSet[Doc](ReferenceEqualityComparer.Instance)
             while pending.Count > 0 {
                 let item = pending.Pop()
                 switch item.Document {
@@ -204,14 +225,17 @@ internal abstract class Doc {
                             builder.Append(line.FlatText)
                             column += line.FlatText.Length
                         } else {
+                            brokenLines.Add(line)
                             builder.Append('\n')
                             pendingIndentation = item.Indentation
+                            lineIndentation = item.Indentation
                             column = item.Indentation
                         }
                     }
                     case HardLineDoc {
                         builder.Append('\n')
                         pendingIndentation = item.Indentation
+                        lineIndentation = item.Indentation
                         column = item.Indentation
                     }
                     case concat is ConcatDoc {
@@ -221,8 +245,11 @@ internal abstract class Doc {
                     case nest is NestDoc {
                         pending.Push(RenderItem(item.Indentation + nest.Indentation, item.Mode, nest.Document))
                     }
+                    case fromLine is FromLineDoc {
+                        pending.Push(RenderItem(lineIndentation, item.Mode, fromLine.Document))
+                    }
                     case conditional is NestIfBrokenDoc {
-                        let broken = brokenGroups.Contains(conditional.Group)
+                        let broken = brokenLines.Contains(conditional.Break)
                         pending.Push(
                             RenderItem(
                                 item.Indentation + if broken {
@@ -240,7 +267,6 @@ internal abstract class Doc {
                         if Fits(width - column, flat, pending) {
                             pending.Push(flat)
                         } else {
-                            brokenGroups.Add(group)
                             pending.Push(RenderItem(item.Indentation, RenderMode.Break, group.Document))
                         }
                     }
@@ -292,6 +318,9 @@ internal abstract class Doc {
                     }
                     case conditional is NestIfBrokenDoc {
                         pending.Push(RenderItem(item.Indentation, item.Mode, conditional.Document))
+                    }
+                    case fromLine is FromLineDoc {
+                        pending.Push(RenderItem(item.Indentation, item.Mode, fromLine.Document))
                     }
                     case group is GroupDoc {
                         // Inherit the mode instead of forcing flat. The item under

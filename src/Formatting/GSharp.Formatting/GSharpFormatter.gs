@@ -162,10 +162,11 @@ shared class GSharpFormatter {
                     AddHardLines(completed, breakCount)
                     previous = nil
                 } else if previous != nil && !separatorAlreadyEmitted {
+                    let separator = Separator(previous, current)
                     if IsOperandSeparator(previous) {
                         operandSeparators.Add(segment.Count)
                     }
-                    segment.Add(Separator(previous, current))
+                    segment.Add(separator)
                 }
                 separatorAlreadyEmitted = false
                 // One group per list element, with the comma's own break OUTSIDE
@@ -253,21 +254,12 @@ shared class GSharpFormatter {
                         // argument can then break the argument list without also
                         // forcing a short `Console.WriteLine` prefix to break,
                         // while an over-wide short chain can still break at `.`.
-                        // The arguments of a grouped prefix nest only when that prefix breaks at its dots.
                         if ShouldGroupMemberCallPrefix(index, close) && segment.Count > 0 {
-                            let prefix = GroupMemberCallPrefix(output, segment, operandSeparators)
-                            segment.Add(
-                                if LinkChain(current) is {} chain && Breaks(chain) {
-                                    Doc.NestIfBroken(prefix, 4, delimited)
-                                } else {
-                                    delimited
-                                }
-                            )
-                        } else if ShouldNestLinkArguments(index, close) {
-                            segment.Add(Doc.Nest(4, delimited))
-                        } else {
-                            segment.Add(delimited)
+                            GroupMemberCallPrefix(output, segment, operandSeparators)
                         }
+                        // The list and its closing delimiter follow the line that opens it, whatever break began
+                        // that line: a dot of this callee, an operator, or a wrapped name or list before it.
+                        segment.Add(Doc.FromLine(delimited))
                     }
                     previous = tokens[close]
                     index = close + 1
@@ -467,13 +459,6 @@ shared class GSharpFormatter {
                 (!link.CallContinues || HasForcedBreak($open + 1, close))
         }
 
-        // A link of a chain that breaks at its dots: its arguments nest under the
-        // link, so they and the closing `)` keep the link's indentation.
-        private func ShouldNestLinkArguments($open int32, close int32) bool {
-            let chain = LinkChain(tokens[$open])
-            return chain is {} link && Breaks(link) && !ShouldGroupMemberCallPrefix($open, close)
-        }
-
         // The chain whose link this `(` opens the arguments of, or nil. Accessors nest to the
         // right (`a.F(x).G(y)` is `a.(F(x).G(y))`), so the call that receives a whole chain,
         // `ChoiceOption(…)` in `ChoiceOption(…).WithAliases(…)`, is the left part of the
@@ -511,7 +496,7 @@ shared class GSharpFormatter {
                 return Doc.Line
             }
             if IsOperandSeparator(previous) {
-                return Doc.Line
+                return Doc.OwnLine(" ")
             }
             // A header clause separator `;` behaves like `,`: a wrap point that
             // flattens to a single space, not a hard terminator. This must be
@@ -986,8 +971,8 @@ shared class GSharpFormatter {
                 var document = Doc.Concat(segment)
                 if operandSeparators.Count > 0 {
                     // Keep operand groups inside the enclosing line or list-element group.
-                    // Each right operand nests with its separator, so a chain that breaks inside
-                    // the operand indents its links from the operand, not from the statement.
+                    // Each right operand nests when the break before it is used, so a chain that breaks
+                    // inside the operand indents its links from the operand, not from the statement.
                     let bounds = operandSeparators.Append(segment.Count).ToList()
                     let operands = List[Doc](bounds.Count)
                     operands.Add(Doc.Group(Doc.Concat(segment.GetRange(0, bounds[0]))))
@@ -996,7 +981,8 @@ shared class GSharpFormatter {
                         let operand = Doc.Group(
                             Doc.Concat(segment.GetRange(separator + 1, bounds[i + 1] - separator - 1))
                         )
-                        operands.Add(Doc.Nest(4, Doc.Concat(segment[separator], operand)))
+                        let lineBreak = segment[separator]
+                        operands.Add(Doc.Concat(Doc.Nest(4, lineBreak), Doc.NestIfBroken(lineBreak, 4, operand)))
                     }
                     document = Doc.Concat(operands)
                 }
@@ -1013,21 +999,16 @@ shared class GSharpFormatter {
 
             // GroupMemberCallPrefix puts the member-call prefix in its own group. In an operand after a
             // separator, the group stays in the segment, so that the argument list belongs to the same
-            // nested operand as its callee. It returns the prefix group.
-            private func GroupMemberCallPrefix(
-                completed List[Doc],
-                segment List[Doc],
-                operandSeparators List[int32]
-            ) Doc {
+            // nested operand as its callee.
+            private func GroupMemberCallPrefix(completed List[Doc], segment List[Doc], operandSeparators List[int32]) {
                 if operandSeparators.Count == 0 {
                     FlushSegment(completed, segment, operandSeparators, group: true)
-                    return completed[completed.Count - 1]
+                    return
                 }
                 let start = operandSeparators[operandSeparators.Count - 1] + 1
                 let prefix = Doc.Group(Doc.Concat(segment.GetRange(start, segment.Count - start)))
                 segment.RemoveRange(start, segment.Count - start)
                 segment.Add(prefix)
-                return prefix
             }
 
             // CloseClauses adds the clause groups of a header as one group, so that the header
