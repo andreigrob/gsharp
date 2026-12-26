@@ -67,7 +67,13 @@ internal class ConversionClassifier {
     internal prop MemberLookup MemberLookup -> memberLookup
     internal prop References ReferenceResolver? -> binderCtx.References
 
-    internal func IsAccessibleBuilder(method MethodInfo) bool {
+    /// Issue #6625: a unique synthetic local name for a binder-produced temporary.
+    /// @param prefix The name prefix.
+    /// @returns The synthetic local name.
+    internal func NextSyntheticLocalName(prefix string) string ->
+    "<${prefix}${Interlocked.Increment(&binderCtx.SyntheticLocalCounter)}>"
+
+    internal func IsAccessibleBuilder(method MethodBase) bool {
         let owner = method.DeclaringType
         if owner == nil {
             return false
@@ -1398,14 +1404,15 @@ internal class ConversionClassifier {
                 Diagnostics.ReportExpressionTreeTargetMustBeDelegate(diagnosticLocation, type!!)
                 return BoundErrorExpression(nil)
             }
-            // Issue #3518: expression-tree returns initially retain a lambda's
-            // natural body shape. Rebind only when its return needs a
-            // user-defined implicit conversion so LambdaBinder can choose the
-            // target return and EmitTrailingExpression can materialize it.
+            // Issue #3518/#6764: expression-tree returns initially retain a lambda's
+            // natural body shape. When the return needs an implicit conversion that
+            // changes the value's representation (numeric, nullable, boxing or
+            // user-defined), rebind against the target, as the delegate path does,
+            // so the body carries the conversion (`Expression.Convert`). A reference
+            // upcast keeps the natural body, as in C#.
             if expressionTreeLiteral.Syntax is LambdaExpressionSyntax lambdaSyntax &&
                 expressionTreeLiteral.FunctionType is FunctionTypeSymbol sourceFunction &&
-                sourceFunction.ReturnType != expressionTreeTargetFunction.ReturnType &&
-                HasUserDefinedImplicitConversionForTypes(
+                RequiresExpressionTreeReturnConversion(
                     sourceFunction.ReturnType,
                     expressionTreeTargetFunction.ReturnType
                 ) {
@@ -4387,11 +4394,11 @@ internal class ConversionClassifier {
             return BoundErrorExpression(nil)
         }
         if !isLvalue(whenTrue) {
-            Diagnostics.ReportCannotTakeAddressOfNonLvalue(syntax.WhenTrue.Location, syntax.WhenTrue.ToString())
+            Diagnostics.ReportCannotTakeAddressOfNonLvalue(syntax.WhenTrue.Location, syntax.WhenTrue.SpanText)
             return BoundErrorExpression(nil)
         }
         if !isLvalue(whenFalse) {
-            Diagnostics.ReportCannotTakeAddressOfNonLvalue(syntax.WhenFalse.Location, syntax.WhenFalse.ToString())
+            Diagnostics.ReportCannotTakeAddressOfNonLvalue(syntax.WhenFalse.Location, syntax.WhenFalse.SpanText)
             return BoundErrorExpression(nil)
         }
         // Branch types must match in physical storage — no implicit widening or
@@ -4425,11 +4432,11 @@ internal class ConversionClassifier {
         let requiresWritable = outerText == "ref" || outerText == "out" || outerText == "&"
         if requiresWritable {
             if RefCapabilities.IsReadOnlyStorage(whenTrue) {
-                Diagnostics.ReportCannotTakeAddressOfConstant(syntax.WhenTrue.Location, syntax.WhenTrue.ToString())
+                Diagnostics.ReportCannotTakeAddressOfConstant(syntax.WhenTrue.Location, syntax.WhenTrue.SpanText)
                 return BoundErrorExpression(nil)
             }
             if RefCapabilities.IsReadOnlyStorage(whenFalse) {
-                Diagnostics.ReportCannotTakeAddressOfConstant(syntax.WhenFalse.Location, syntax.WhenFalse.ToString())
+                Diagnostics.ReportCannotTakeAddressOfConstant(syntax.WhenFalse.Location, syntax.WhenFalse.SpanText)
                 return BoundErrorExpression(nil)
             }
         }
@@ -9045,6 +9052,18 @@ internal class ConversionClassifier {
                 return true
             }
             return HasUserDefinedImplicitConversionForTypes(sourceReturn, targetReturn)
+        }
+
+        private func RequiresExpressionTreeReturnConversion(sourceReturn TypeSymbol, targetReturn TypeSymbol) bool {
+            if sourceReturn == TypeSymbol.Error ||
+                targetReturn == TypeSymbol.Error ||
+                targetReturn == TypeSymbol.Void ||
+                TypeSymbol.AreRuntimeEquivalentIgnoringReferenceNullability(sourceReturn, targetReturn) ||
+                Conversion.IsRepresentationPreservingImplicit(sourceReturn, targetReturn) {
+                return false
+            }
+            return Conversion.ClassifyNonStructural(sourceReturn, targetReturn).IsImplicit ||
+                HasUserDefinedImplicitConversionForTypes(sourceReturn, targetReturn)
         }
 
         private func TryGetEligibleRuntimeDelegateFunctionLiteral(

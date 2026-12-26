@@ -321,6 +321,10 @@ partial class Binder {
                     () -> Lambdas.BindLambdaExpression(syntax, targetType)
                 )
             },
+            bindLambdaInferringReturn: (
+                syntax LambdaExpressionSyntax,
+                targetType FunctionTypeSymbol
+            ) -> Lambdas.BindLambdaExpression(syntax, targetType, inferReturnTypeFromBody: true),
             reportExplicitLambdaParameterMismatches: (
                 syntax LambdaExpressionSyntax,
                 boundLiteral BoundFunctionLiteralExpression,
@@ -7647,6 +7651,42 @@ partial class Binder {
         }
     }
 
+    // ADR-0241 slice 2: IL2067/IL2070 for bare parameter operands, with the ADR-0234 suppression policy.
+    private func ReportDynamicallyAccessedMembersUses(body BoundNode, context FunctionSymbol? = nil) {
+        if !binderCtx.Services.AttributeUseSiteOptions.EnableTrimAnalyzer {
+            return
+        }
+        let sites = DynamicallyAccessedMembersDataflow.Collect(
+            body,
+            context ?? function,
+            binderCtx.Services.DynamicallyAccessedMembersCache,
+            binderCtx.Services.DynamicallyAccessedMembersReturnCache
+        )
+        let previousFunction = function
+        try {
+            for site in sites {
+                function = site.Context
+                useSiteLocation = site.Location
+                if CallerHasUseSiteAttribute(UseSiteAttributeKind.RequiresUnreferencedCode, nil) ||
+                    CallerSuppresses(site.Id) ||
+                    AttributeUseSiteIsSuppressed(site.Location, site.Id) {
+                    continue
+                }
+                ReportAttributeUse(
+                    site.Location,
+                    site.Id,
+                    AttributeUseSiteSeverity(site.Location, site.Id, DiagnosticSeverity.Warning),
+                    "{0}",
+                    site.Message,
+                    nil,
+                    "https://learn.microsoft.com/dotnet/core/deploying/trimming/trim-warnings/${site.Id.ToLowerInvariant()}"
+                )
+            }
+        } finally {
+            function = previousFunction
+        }
+    }
+
     private func UseLocation(syntax SyntaxNode) TextLocation {
         return switch syntax {
             case call is CallExpressionSyntax: call.Identifier.Location
@@ -9130,6 +9170,8 @@ partial class Binder {
             // Issue #4453: top-level statements do not pass through
             // AnalyzeFunctionBody either; check their member accesses too.
             ProtectedReceiverDiagnostics.Report(topLevelBlock, synthesizedEntryPoint, binder.Diagnostics)
+            // Top-level statements belong to the synthesized entry point, which is also their suppression context.
+            binder.ReportDynamicallyAccessedMembersUses(topLevelBlock, synthesizedEntryPoint)
             binder.binderCtx.CompleteSourceNullableConstraints()
             binder.useSiteAssemblyAttributes = boundAssemblyAttributes
             binder.useSiteModuleAttributes = boundModuleAttributes
@@ -10988,6 +11030,7 @@ partial class Binder {
                 if convenienceConstructor != nil && convenienceConstructor.IsConvenience {
                     VerifyConvenienceInitDelegatesFirst(convenienceConstructor, body, binder.Diagnostics)
                 }
+                binder.ReportDynamicallyAccessedMembersUses(body)
                 binder.FlushPendingUseSites()
                 if parentScope.GetBindingServices().RecordedInterceptionUseSites is {} recordedSites {
                     if binder.interceptionUseSites is {} sites {
