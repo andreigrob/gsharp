@@ -233,7 +233,10 @@ suppression.
   syntax error, GS0005 in most cases, and a second error would quote an empty
   name ("Cannot find type ."). This is not a
   suppression: no annotation asks for it. A report at another place stays, such
-  as GS0187 on a class whose interface has a method without a name.
+  as GS0187 on a class whose interface has a method without a name. A report that
+  the binder gives once for a compilation or a file waits when its place is a
+  missing name: after a stray `}` in a library, GS0285 for a later top-level
+  statement appears when the `}` is removed.
 - **cs2gs.** When cs2gs drops a C# `!` from a `ref`/`out`/`in` argument, and
   Roslyn shows the storage and parameter types differ (including
   nullability), it emits `@SuppressDiagnostic("GS0612")` with the scope of
