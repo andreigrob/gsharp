@@ -4,15 +4,14 @@
 
 package GSharp.Core.CodeAnalysis.Binding
 
+import GSharp.Core.CodeAnalysis
+import GSharp.Core.CodeAnalysis.Symbols
+import GSharp.Core.CodeAnalysis.Syntax
+import GSharp.Core.CodeAnalysis.Text
 import System
 import System.Collections.Generic
 import System.Collections.Immutable
 import System.Linq
-import GSharp.Core.CodeAnalysis.Symbols
-import GSharp.Core.CodeAnalysis.Syntax
-import GSharp.Core.CodeAnalysis
-import GSharp.Core.CodeAnalysis.Text
-import System.Text
 
 /// ADR-0144 / issue #2201: pre-pass that merges multiple `partial`
 /// declarations of the same type (same package + name) into ONE synthetic
@@ -184,7 +183,7 @@ internal shared class PartialTypeMerger {
             } else {
                 string.Empty
             }
-            let name = GetIdentifier(decl)?.Text ?? string.Empty
+            let name = GetIdentifier(decl)?.ValueText ?? string.Empty
             let key = (packageName, name, GetArity(decl))
             if !groups.TryGetValue(key, out var list) {
                 list = List[T]()
@@ -238,7 +237,7 @@ internal shared class PartialTypeMerger {
         activeCode ConditionalCompilationMap? = nil
     ) StructDeclarationSyntax {
         let primary = parts[0]
-        let name = primary.Identifier?.Text ?? string.Empty
+        let name = primary.Identifier?.ValueText ?? string.Empty
         // GS0475: some — but not all — parts carry `partial`. Report each
         // non-partial part, then merge everything (best effort — avoids a
         // GS0102 cascade on the parts that ARE partial).
@@ -293,11 +292,15 @@ internal shared class PartialTypeMerger {
             }
         }
         // GS0480: identical type-parameter lists (names + arity + constraints).
-        let primaryTypeParams = NormalizeNodeText(primary.TypeParameterList)
+        let primaryTypeParams = PartialMethodMerger.TokenSignature(primary.TypeParameterList)
         var typeParametersMatch = true
         for part in parts
             .Skip(1)
-            .Where((p StructDeclarationSyntax) -> NormalizeNodeText(p.TypeParameterList) != primaryTypeParams) {
+            .Where(
+                (p StructDeclarationSyntax) -> PartialMethodMerger.TokenSignature(
+                    p.TypeParameterList
+                ) != primaryTypeParams
+            ) {
             typeParametersMatch = false
             diagnostics.ReportPartialTypeParameterMismatch(part.Identifier?.Location ?? default(TextLocation), name)
         }
@@ -510,7 +513,7 @@ internal shared class PartialTypeMerger {
         diagnostics DiagnosticBag
     ) InterfaceDeclarationSyntax {
         let primary = parts[0]
-        let name = primary.Identifier?.Text ?? string.Empty
+        let name = primary.Identifier?.ValueText ?? string.Empty
         if !parts.All((p InterfaceDeclarationSyntax) -> p.IsPartial) {
             for part in parts.Where((p InterfaceDeclarationSyntax) -> !p.IsPartial) {
                 diagnostics.ReportPartialModifierMissing(part.Identifier?.Location ?? default(TextLocation), name)
@@ -521,11 +524,15 @@ internal shared class PartialTypeMerger {
             .Select((p InterfaceDeclarationSyntax) -> p.SealedKeyword)
             .FirstOrDefault((t SyntaxToken?) -> t != nil)
         // GS0480: identical type-parameter lists.
-        let primaryTypeParams = NormalizeNodeText(primary.TypeParameterList)
+        let primaryTypeParams = PartialMethodMerger.TokenSignature(primary.TypeParameterList)
         var typeParametersMatch = true
         for part in parts
             .Skip(1)
-            .Where((p InterfaceDeclarationSyntax) -> NormalizeNodeText(p.TypeParameterList) != primaryTypeParams) {
+            .Where(
+                (p InterfaceDeclarationSyntax) -> PartialMethodMerger.TokenSignature(
+                    p.TypeParameterList
+                ) != primaryTypeParams
+            ) {
             typeParametersMatch = false
             diagnostics.ReportPartialTypeParameterMismatch(part.Identifier?.Location ?? default(TextLocation), name)
         }
@@ -742,7 +749,7 @@ internal shared class PartialTypeMerger {
         for g in structGroups.Where(
             (g List[StructDeclarationSyntax]) -> g.Count > 1 && g.Any((d StructDeclarationSyntax) -> d.IsPartial)
         ) {
-            mergedStructByName[(g[0].Identifier?.Text ?? string.Empty, GetArity(g[0]))] = MergeStructGroup(
+            mergedStructByName[(g[0].Identifier?.ValueText ?? string.Empty, GetArity(g[0]))] = MergeStructGroup(
                 g,
                 diagnostics,
                 activeCode
@@ -751,7 +758,7 @@ internal shared class PartialTypeMerger {
         for g in interfaceGroups.Where(
             (g List[InterfaceDeclarationSyntax]) -> g.Count > 1 && g.Any((d InterfaceDeclarationSyntax) -> d.IsPartial)
         ) {
-            mergedInterfaceByName[(g[0].Identifier?.Text ?? string.Empty, GetArity(g[0]))] = MergeInterfaceGroup(
+            mergedInterfaceByName[(g[0].Identifier?.ValueText ?? string.Empty, GetArity(g[0]))] = MergeInterfaceGroup(
                 g,
                 diagnostics
             )
@@ -781,7 +788,7 @@ internal shared class PartialTypeMerger {
         for member in nested {
             switch member {
                 case s is StructDeclarationSyntax {
-                    let sName = (s.Identifier?.Text ?? string.Empty, GetArity(s))
+                    let sName = (s.Identifier?.ValueText ?? string.Empty, GetArity(s))
                     if mergedStructByName.TryGetValue(sName, out var mergedStruct) {
                         if emittedStruct.Add(sName) {
                             result.Add(mergedStruct)
@@ -792,7 +799,7 @@ internal shared class PartialTypeMerger {
                     }
                 }
                 case iface is InterfaceDeclarationSyntax {
-                    let iName = (iface.Identifier?.Text ?? string.Empty, GetArity(iface))
+                    let iName = (iface.Identifier?.ValueText ?? string.Empty, GetArity(iface))
                     if mergedInterfaceByName.TryGetValue(iName, out var mergedIface) {
                         if emittedInterface.Add(iName) {
                             result.Add(mergedIface)
@@ -874,19 +881,5 @@ internal shared class PartialTypeMerger {
             }
         }
         return GSharp.Core.CodeAnalysis.Syntax.SeparatedSyntaxList[TypeClauseSyntax](withSeparators.ToImmutable())
-    }
-
-    private func NormalizeNodeText(node SyntaxNode?) string {
-        if node?.SyntaxTree?.Text == nil {
-            return string.Empty
-        }
-        let text = node.SyntaxTree.Text.ToString(node.Span)
-        let normalized = StringBuilder(text.Length)
-        for character in text {
-            if !char.IsWhiteSpace(character) {
-                normalized.Append(character)
-            }
-        }
-        return normalized.ToString()
     }
 }

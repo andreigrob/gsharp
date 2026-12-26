@@ -157,7 +157,7 @@ internal partial class DeclarationBinder {
         for var i = 0; i < syntax.BaseTypeClauses.Count; i++ {
             let baseTypeSyntax = syntax.BaseTypeClauses[i]
             let baseName = GetBaseClauseTypeDisplayName(baseTypeSyntax)
-            let baseLocation = baseTypeSyntax.Identifier?.Location ?? syntax.Identifier.Location
+            let baseLocation = baseTypeSyntax.Identifier?.Location ?? baseTypeSyntax.Location
             let resolved TypeSymbol? = bindTypeClause(baseTypeSyntax)
             if resolved == nil || resolved == TypeSymbol.Error {
                 continue
